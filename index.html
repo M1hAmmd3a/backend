@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>تطبيق شبيه واتساب - واجهة ويب</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#a8b3c7; --accent:#00c2a8;
+      --glass: rgba(255,255,255,0.04);
+      font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#071126 0%, #071a2a 100%);color:#e6eef6;min-height:100vh}
+    .app{display:flex;height:100vh;gap:18px;padding:18px}
+
+    /* Sidebar */
+    .sidebar{width:330px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+    .profile{display:flex;align-items:center;gap:12px}
+    .avatar{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#6ee7b7);display:flex;align-items:center;justify-content:center;font-weight:700;color:#012; font-size:18px}
+    .me{flex:1}
+    .me h4{margin:0 0 4px 0}
+    .me p{margin:0;font-size:13px;color:var(--muted)}
+    .actions{display:flex;gap:8px}
+    .btn{background:var(--glass);border:1px solid rgba(255,255,255,0.03);padding:8px 10px;border-radius:10px;cursor:pointer}
+
+    .search{display:flex;gap:8px}
+    .search input{flex:1;padding:10px 12px;border-radius:10px;border:none;background:rgba(255,255,255,0.02);color:inherit}
+
+    .friends{overflow:auto;flex:1;padding-right:8px}
+    .friend{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;cursor:pointer}
+    .friend:hover{background:rgba(255,255,255,0.02)}
+    .friend .avatar-sm{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#6ee7b7,#00c2a8);display:flex;align-items:center;justify-content:center;color:#012;font-weight:700}
+    .friend .meta{flex:1}
+    .friend .meta h5{margin:0;font-size:15px}
+    .friend .meta p{margin:2px 0 0 0;color:var(--muted);font-size:13px}
+
+    /* Chat area */
+    .chat{flex:1;display:flex;flex-direction:column;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));border-radius:14px;padding:12px}
+    .chat-header{display:flex;align-items:center;gap:12px;padding:12px;border-bottom:1px solid rgba(255,255,255,0.02)}
+    .chat-header .avatar-sm{width:48px;height:48px}
+    .chat-body{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+    .msg{max-width:70%;padding:10px 12px;border-radius:12px}
+    .msg.me{align-self:flex-end;background:linear-gradient(90deg, rgba(0,194,168,0.12), rgba(0,194,168,0.06));border:1px solid rgba(0,194,168,0.12)}
+    .msg.their{align-self:flex-start;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.02)}
+    .chat-footer{display:flex;gap:8px;padding:12px;border-top:1px solid rgba(255,255,255,0.02)}
+    .input{flex:1;padding:12px;border-radius:12px;border:none;background:rgba(255,255,255,0.02);color:inherit}
+
+    /* small screens */
+    @media (max-width:900px){
+      .sidebar{display:none}
+      .app{padding:12px}
+    }
+
+    /* login/register modal */
+    .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(0deg, rgba(0,0,0,0.5), rgba(0,0,0,0.6));}
+    .card{width:420px;background:linear-gradient(180deg, #071426, #02121b);border-radius:12px;padding:18px}
+    .field{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+    .field input{padding:10px;border-radius:8px;border:none;background:rgba(255,255,255,0.02);color:inherit}
+    .muted{color:var(--muted);font-size:13px}
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="sidebar">
+      <div class="profile">
+        <div class="avatar" id="avatar">??</div>
+        <div class="me">
+          <h4 id="myname">ضيف</h4>
+          <p id="mynumber">رقم المستخدم: -</p>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btn-profile">بروفايل</button>
+          <button class="btn" id="btn-logout">تسجيل خروج</button>
+        </div>
+      </div>
+
+      <div class="search">
+        <input id="search" placeholder="ابحث عن صديق أو رقم" />
+        <button class="btn" id="btn-add">اضف صديق</button>
+      </div>
+
+      <div class="friends" id="friendsList">
+        <!-- list of friends -->
+      </div>
+    </div>
+
+    <div class="chat">
+      <div class="chat-header" id="chatHeader">
+        <div class="avatar-sm" id="chatAvatar">?</div>
+        <div class="meta">
+          <h4 id="chatName">اختر محادثة</h4>
+          <p id="chatStatus">هنا يظهر اخر ظهور</p>
+        </div>
+      </div>
+
+      <div class="chat-body" id="chatBody">
+        <div class="muted">لا توجد رسائل بعد.</div>
+      </div>
+
+      <div class="chat-footer">
+        <input id="msgInput" class="input" placeholder="اكتب رسالة..." />
+        <button class="btn" id="sendBtn">إرسال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login/Register modal -->
+  <div class="modal" id="authModal">
+    <div class="card">
+      <h3 id="authTitle">تسجيل / دخول</h3>
+      <div class="field"><label class="muted">الاسم</label><input id="inpName" placeholder="اسمك" /></div>
+      <div class="field"><label class="muted">البريد الإلكتروني</label><input id="inpEmail" placeholder="email@example.com" /></div>
+      <div class="field"><label class="muted">كلمة المرور</label><input id="inpPass" type="password" placeholder="كلمة المرور" /></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn" id="btnToggleAuth">لدي حساب</button>
+        <button class="btn" id="btnAuthAction">تسجيل</button>
+      </div>
+      <p class="muted" style="margin-top:8px">ملاحظة: عند التسجيل يتم إنشاء رقم مستخدم عشوائي (8 أرقام) تستطيع إعطاؤه لأصدقائك ليضيفوك.</p>
+    </div>
+  </div>
+
+  <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+  <script>
+    // ====== إعدادات ======
+    const API_BASE = 'http://localhost:4000'; // غيّره حسب سيرفرك
+    const SOCKET_URL = API_BASE;
+
+    // ====== حالة محلية ======
+    let token = localStorage.getItem('token') || null;
+    let me = null; // {id,name,userNumber}
+    let currentChat = null; // {id,friendId}
+    let socket = null;
+
+    // ====== عناصر DOM ======
+    const authModal = document.getElementById('authModal');
+    const btnAuthAction = document.getElementById('btnAuthAction');
+    const btnToggleAuth = document.getElementById('btnToggleAuth');
+    const authTitle = document.getElementById('authTitle');
+
+    const inpName = document.getElementById('inpName');
+    const inpEmail = document.getElementById('inpEmail');
+    const inpPass = document.getElementById('inpPass');
+
+
+    const myname = document.getElementById('myname');
+    const mynumber = document.getElementById('mynumber');
+    const avatar = document.getElementById('avatar');
+    const friendsList = document.getElementById('friendsList');
+
+    const btnAdd = document.getElementById('btn-add');
+    const search = document.getElementById('search');
+
+    const chatName = document.getElementById('chatName');
+    const chatStatus = document.getElementById('chatStatus');
+    const chatAvatar = document.getElementById('chatAvatar');
+    const chatBody = document.getElementById('chatBody');
+    const msgInput = document.getElementById('msgInput');
+    const sendBtn = document.getElementById('sendBtn');
+
+    const btnLogout = document.getElementById('btn-logout');
+
+    // ====== UI helpers ======
+    function showAuthModal(show=true){ authModal.style.display = show ? 'flex' : 'none'; }
+
+    function setUserUI(user){
+      me = user;
+      myname.textContent = user.name || 'ضيف';
+      mynumber.textContent = 'رقم المستخدم: ' + (user.userNumber || '-');
+      avatar.textContent = (user.name||'?').slice(0,2).toUpperCase();
+    }
+
+    function showError(msg){ alert(msg); }
+
+    // ====== Auth logic ======
+    let registerMode = true;
+    btnToggleAuth.onclick = ()=>{
+      registerMode = !registerMode;
+      btnAuthAction.textContent = registerMode ? 'تسجيل' : 'دخول';
+      btnToggleAuth.textContent = registerMode ? 'لدي حساب' : 'إنشاء حساب جديد';
+      authTitle.textContent = registerMode ? 'إنشاء حساب جديد' : 'تسجيل الدخول';
+    }
+
+    btnAuthAction.onclick = async ()=>{
+      const name = inpName.value.trim();
+      const email = inpEmail.value.trim();
+      const pass = inpPass.value.trim();
+      if(registerMode){
+        if(!name || !pass) return showError('الاسم وكلمة المرور مطلوبان');
+        try{
+          const res = await fetch(API_BASE + '/auth/register', {
+            method:'POST',headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ name, email, password: pass })
+          });
+          const data = await res.json();
+          if(!res.ok) return showError(data.error || 'خطأ بالتسجيل');
+          token = data.token; localStorage.setItem('token', token);
+          setUserUI(data.user);
+          showAuthModal(false);
+          initSocket(); loadFriends();
+        }catch(e){ showError(e.message); }
+      } else {
+        if(!email || !pass) return showError('البريد وكلمة المرور مطلوبان');
+        try{
+          const res = await fetch(API_BASE + '/auth/login', {
+            method:'POST',headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ email, password: pass })
+          });
+          const data = await res.json();
+          if(!res.ok) return showError(data.error || 'فشل تسجيل الدخول');
+          token = data.token; localStorage.setItem('token', token);
+          setUserUI(data.user);
+          showAuthModal(false);
+          initSocket(); loadFriends();
+        }catch(e){ showError(e.message); }
+      }
+    }
+
+    // ====== Logout ======
+    btnLogout.onclick = ()=>{
+      token = null; localStorage.removeItem('token'); me = null; showAuthModal(true);
+      if(socket) socket.disconnect(); socket = null; friendsList.innerHTML=''; chatBody.innerHTML='';
+    }
+
+    // ====== Friends ======
+    async function loadFriends(){
+      if(!token) return;
+      const res = await fetch(API_BASE + '/friends', { headers: { Authorization: 'Bearer ' + token } });
+      const data = await res.json();
+      if(!res.ok) return showError(data.error || 'فشل جلب الأصدقاء');
+      renderFriends(data.friends || []);
+    }
+
+    function renderFriends(friends){
+      friendsList.innerHTML = '';
+      friends.forEach(f=>{
+        const el = document.createElement('div'); el.className='friend';
+        el.innerHTML = `<div class="avatar-sm">${(f.name||'?').slice(0,2).toUpperCase()}</div>
+          <div class="meta"><h5>${f.name||'مستخدم'}</h5><p>رقم: ${f.userNumber || '-'}</p></div>`;
+        el.onclick = ()=> openChatWith(f);
+        friendsList.appendChild(el);
+      });
+    }
+
+    // Add friend dialog (prompt for simplicity)
+    btnAdd.onclick = async ()=>{
+      const num = prompt('أدخل رقم المستخدم لصديقك (8 أرقام)');
+      if(!num) return;
+      try{
+        const res = await fetch(API_BASE + '/friends/add', { method:'POST', headers: { 'Content-Type':'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ friendNumber: num }) });
+        const data = await res.json();
+        if(!res.ok) return showError(data.error || 'خطأ');
+        alert('تمت الإضافة!'); loadFriends();
+      }catch(e){ showError(e.message); }
+    }
+
+    // ====== Chat ======
+    async function openChatWith(friend){
+      chatName.textContent = friend.name || 'محادثة';
+      chatAvatar.textContent = (friend.name||'?').slice(0,2).toUpperCase();
+      chatStatus.textContent = friend.lastSeen ? ('آخر ظهور: ' + new Date(friend.lastSeen).toLocaleString()) : 'غير معروف';
+
+      // create/get chat by calling friends/add previously returned chatId is better; here we'll ask server to find/create by members
+      try{
+        // naive: create or find chat via a POST to /chats/open (you can implement in backend), else we try to search existing chat
+        const res = await fetch(API_BASE + '/chats/open', { method:'POST', headers:{ 'Content-Type':'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ otherId: friend._id }) });
+        const data = await res.json();
+        if(!res.ok) return showError(data.error || 'فشل فتح المحادثة');
+        currentChat = { id: data.chat._id, friendId: friend._id };
+        loadMessages(currentChat.id);
+      }catch(e){
+        // fallback: try to open chatId returned from friends list if available
+        showError('لا يوجد دعم لفتح المحادثة في السيرفر: ' + e.message);
+      }
+    }
+
+    async function loadMessages(chatId){
+      chatBody.innerHTML = '<div class="muted">تحميل الرسائل...</div>';
+      try{
+        const res = await fetch(API_BASE + '/chats/' + chatId + '/messages', { headers:{ Authorization: 'Bearer ' + token } });
+        const data = await res.json();
+        if(!res.ok) return showError(data.error || 'خطأ جلب الرسائل');
+        renderMessages(data.messages || []);
+      }catch(e){ showError(e.message); }
+    }
+
+    function renderMessages(msgs){
+      chatBody.innerHTML = '';
+      if(!msgs.length) chatBody.innerHTML = '<div class="muted">لا توجد رسائل بعد.</div>';
+      msgs.forEach(m=>{
+        const el = document.createElement('div');
+        el.className = 'msg ' + (m.senderId === me.id ? 'me':'their');
+        el.innerHTML = `<div>${escapeHtml(m.text)}</div><div style="font-size:11px;margin-top:6px;color:var(--muted);text-align:${m.senderId===me.id?'right':'left'}">${new Date(m.timestamp||Date.now()).toLocaleTimeString()}</div>`;
+        chatBody.appendChild(el);
+      });
+      chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    sendBtn.onclick = async ()=> sendMessage();
+    msgInput.addEventListener('keydown', e=>{ if(e.key==='Enter') sendMessage(); });
+
+    async function sendMessage(){
+      const text = msgInput.value.trim(); if(!text || !currentChat) return;
+      try{
+        const res = await fetch(API_BASE + '/chats/' + currentChat.id + '/messages', {
+          method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + token },
+          body: JSON.stringify({ text })
+        });
+        const data = await res.json();
+        if(!res.ok) return showError(data.error || 'خطأ إرسال');
+        msgInput.value = '';
+        // append locally
+        renderMessages([...(document.querySelectorAll('.msg') ? [] : []), { senderId: me.id, text, timestamp: Date.now() }]);
+        // server should broadcast via socket
+      }catch(e){ showError(e.message); }
+    }
+
+    // ====== Socket.io realtime ======
+    function initSocket(){
+      if(!token) return;
+      socket = io(SOCKET_URL, { auth: { token } });
+      socket.on('connect', ()=> console.log('socket connected'));
+      socket.on('message', msg => {
+        // incoming message payload assumed: { chatId, senderId, text, timestamp }
+        if(currentChat && msg.chatId === currentChat.id){
+          // append
+          const el = document.createElement('div');
+          el.className = 'msg ' + (msg.senderId === me.id ? 'me':'their');
+          el.innerHTML = `<div>${escapeHtml(msg.text)}</div><div style="font-size:11px;margin-top:6px;color:var(--muted);text-align:${msg.senderId===me.id?'right':'left'}">${new Date(msg.timestamp||Date.now()).toLocaleTimeString()}</div>`;
+          chatBody.appendChild(el);
+          chatBody.scrollTop = chatBody.scrollHeight;
+        } else {
+          // optionally show notification or update friend preview
+          console.log('incoming message for other chat', msg);
+        }
+      });
+      socket.on('disconnect', ()=> console.log('socket disconnected'));
+    }
+
+    // ====== utils ======
+    function escapeHtml(s){ return (s+'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"})[c]); }
+
+    // ====== init app ======
+    (async ()=>{
+      if(token){
+        // try to fetch profile data
+        try{
+          const r = await fetch(API_BASE + '/me', { headers: { Authorization: 'Bearer ' + token } });
+          const d = await r.json();
+          if(r.ok){ setUserUI(d.user); showAuthModal(false); initSocket(); loadFriends(); }
+          else { showAuthModal(true); }
+        }catch(e){ console.warn(e); showAuthModal(true); }
+      } else showAuthModal(true);
+    })();
+
+  </script>
+</body>
+</html>
